@@ -1,0 +1,9 @@
+.vs/
+x64/
+Debug/
+Release/
+*.vcxproj.user
+*.suo
+*.log
+*.ini
+__pycache__/

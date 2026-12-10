@@ -1,0 +1,98 @@
+﻿#pragma code_page(65001)
+#include "resource.h"
+#include "afxres.h"
+
+/////////////////////////////////////////////////////////////////////////////
+// 본 창 (트레이에서 연다): 내 이름·코드, 생텀 목록, 넘어간/넘어온 창 목록
+IDD_MAIN DIALOGEX 0, 0, 316, 274
+STYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION | WS_SYSMENU | WS_MINIMIZEBOX
+CAPTION "Sling · 생텀"
+FONT 9, "맑은 고딕", 400, 0, 0x1
+BEGIN
+    LTEXT "SLING", IDC_THEME_TITLE, 12, 10, 160, 20
+    LTEXT "창 공유 · 파일 전송", IDC_THEME_SUBTITLE, 13, 33, 175, 12
+    CONTROL "", IDC_THEME_SEAL, "Static", SS_OWNERDRAW, 251, 2, 54, 52
+    LTEXT           "내 이름", -1, 12, 63, 30, 12
+    EDITTEXT        IDC_EDIT_NAME, 44, 60, 78, 15, ES_AUTOHSCROLL | WS_TABSTOP
+    CONTROL         "원 그리기", IDC_CHK_HOOK, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 128, 61, 61, 14
+    CONTROL         "마법사 펫", IDC_CHK_PET, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 194, 61, 61, 14
+    CONTROL         "BGM", IDC_CHK_BGM, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 261, 61, 42, 14
+
+    LTEXT           "친구 컴퓨터", -1, 12, 84, 170, 12
+    CONTROL         "", IDC_LIST_PEERS, "SysListView32", LVS_REPORT | LVS_SHOWSELALWAYS | LVS_SINGLESEL | WS_TABSTOP, 12, 99, 292, 48
+    PUSHBUTTON      "짝 맺기", IDC_BTN_PAIR, 12, 152, 53, 16, BS_OWNERDRAW | WS_TABSTOP
+    PUSHBUTTON      "짝 끊기", IDC_BTN_UNPAIR, 70, 152, 48, 16, BS_OWNERDRAW | WS_TABSTOP
+    PUSHBUTTON      "다시 연결", IDC_BTN_CONNECT, 123, 152, 54, 16, BS_OWNERDRAW | WS_TABSTOP
+    PUSHBUTTON      "주소로 연결", IDC_BTN_ADDR, 182, 152, 59, 16, BS_OWNERDRAW | WS_TABSTOP
+    PUSHBUTTON      "방화벽 허용", IDC_BTN_FIREWALL, 246, 152, 58, 16, BS_OWNERDRAW | WS_TABSTOP
+
+    LTEXT           "공유 중인 창과 파일", -1, 12, 177, 160, 12
+    CONTROL         "", IDC_LIST_SESSIONS, "SysListView32", LVS_REPORT | LVS_SHOWSELALWAYS | LVS_SINGLESEL | WS_TABSTOP, 12, 191, 292, 33
+    PUSHBUTTON      "창 되돌리기", IDC_BTN_RECALL, 12, 229, 62, 16, BS_OWNERDRAW | WS_TABSTOP
+    CONTROL         "내 화면 미리 보여주기", IDC_CHK_PEEK, "Button", BS_AUTOCHECKBOX | WS_TABSTOP, 81, 230, 103, 14
+    PUSHBUTTON      "파일 보내기", IDC_BTN_FILE, 193, 229, 63, 16, BS_OWNERDRAW | WS_TABSTOP
+    PUSHBUTTON      "숨기기", IDC_BTN_HIDE, 261, 229, 43, 16, BS_OWNERDRAW | WS_TABSTOP
+    LTEXT           "내 주소", -1, 12, 251, 30, 11
+    EDITTEXT        IDC_EDIT_LOCAL_ADDRESS, 44, 249, 260, 14, ES_AUTOHSCROLL | ES_READONLY | WS_TABSTOP
+    LTEXT           "", IDC_LBL_STATUS, 12, 264, 292, 10, SS_ENDELLIPSIS
+END
+
+/////////////////////////////////////////////////////////////////////////////
+// 주소로 연결: 상대 화면의 상태줄에 보이는 주소를 넣는다
+IDD_ADDR DIALOGEX 0, 0, 220, 76
+STYLE DS_SETFONT | DS_CENTER | WS_POPUP | WS_CAPTION
+CAPTION "주소로 연결"
+FONT 9, "맑은 고딕", 400, 0, 0x1
+BEGIN
+    LTEXT           "", IDC_LBL_ADDR, 10, 8, 200, 20
+    EDITTEXT        IDC_EDIT_ADDR, 10, 32, 140, 14, ES_AUTOHSCROLL
+    PUSHBUTTON      "연결", IDOK, 110, 54, 50, 16, BS_OWNERDRAW | WS_TABSTOP
+    PUSHBUTTON      "취소", IDCANCEL, 164, 54, 50, 16, BS_OWNERDRAW | WS_TABSTOP
+END
+
+/////////////////////////////////////////////////////////////////////////////
+// 수락 창: 누가 어떤 창을 보내는지. 10초 안에 안 누르면 거절
+IDD_ACCEPT DIALOGEX 0, 0, 190, 64
+STYLE DS_SETFONT | WS_POPUP | WS_CAPTION
+EXSTYLE WS_EX_TOPMOST | WS_EX_TOOLWINDOW
+CAPTION "Sling · 연결 요청"
+FONT 9, "맑은 고딕", 400, 0, 0x1
+BEGIN
+    LTEXT "", IDC_LBL_ACCEPT, 8, 6, 174, 32
+    LTEXT "10초 뒤 거절", IDC_LBL_COUNT, 8, 47, 60, 10
+    PUSHBUTTON "거절", IDC_BTN_REJECT, 100, 44, 40, 14, BS_OWNERDRAW | WS_TABSTOP
+    PUSHBUTTON "수락", IDC_BTN_ACCEPT, 144, 44, 40, 14, BS_OWNERDRAW | WS_TABSTOP
+END
+
+/////////////////////////////////////////////////////////////////////////////
+// 짝 맺기: 상대 화면에 보이는 4자리 코드
+/////////////////////////////////////////////////////////////////////////////
+// 보내기: 포탈 옆에 뜨는 작은 창. 어느 생텀으로 보낼지
+IDD_SEND DIALOGEX 0, 0, 150, 110
+STYLE DS_SETFONT | WS_POPUP | WS_BORDER
+EXSTYLE WS_EX_TOPMOST | WS_EX_TOOLWINDOW
+FONT 9, "맑은 고딕", 400, 0, 0x1
+BEGIN
+    LTEXT           "", IDC_LBL_SEND, 8, 6, 134, 20
+    LISTBOX         IDC_LIST_SEND, 8, 28, 134, 56, LBS_NOINTEGRALHEIGHT | LBS_NOTIFY | LBS_EXTENDEDSEL | LBS_OWNERDRAWFIXED | LBS_HASSTRINGS | WS_VSCROLL | WS_TABSTOP
+    PUSHBUTTON      "보내기 (Enter)", IDC_BTN_SEND, 8, 88, 76, 16, BS_OWNERDRAW | WS_TABSTOP
+    PUSHBUTTON      "닫기", IDCANCEL, 90, 88, 52, 16, BS_OWNERDRAW | WS_TABSTOP
+END
+
+/////////////////////////////////////////////////////////////////////////////
+// 포탈 옆 마법사 (픽셀 아트). %APPDATA%\Sling\strange.png 가 있으면 그쪽이 우선
+IDI_SLING ICON "res\\sling.ico"
+IDR_PORTAL_BGM WAVE "res\\portal-bgm.wav"
+IDR_STRANGE_PNG RCDATA "res\\strange.png"
+IDR_STRANGE_SIDE_PNG RCDATA "res\\strange_side.png"
+
+/////////////////////////////////////////////////////////////////////////////
+IDR_TRAY_MENU MENU
+BEGIN
+    POPUP "트레이"
+    BEGIN
+        MENUITEM "열기", ID_TRAY_OPEN
+        MENUITEM SEPARATOR
+        MENUITEM "종료", ID_TRAY_EXIT
+    END
+END
