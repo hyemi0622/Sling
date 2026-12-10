@@ -17,7 +17,8 @@ BOOL InputEvent::Unpack(const std::string& s)
 	sessionId = p.GetInt(); kind = p.GetInt(); x = p.GetInt(); y = p.GetInt(); data = p.GetInt(); flags = p.GetInt();
 	if (kind < IN_MOVE || kind > IN_CHAR) return FALSE;
 	if (kind == IN_CHAR) return data >= 0x20 && data <= 0xFFFF;
-	if (kind == IN_KEYDOWN || kind == IN_KEYUP) return data > 0 && data < 256 && IsControlKey(data);
+	if (kind == IN_KEYDOWN || kind == IN_KEYUP)
+		return IsControlKey(data) || (data >= '0' && data <= '9') || (data >= 'A' && data <= 'Z');
 	return kind != IN_WHEEL || (data >= -1200 && data <= 1200);
 }
 
@@ -145,7 +146,7 @@ BOOL CInputInjector::Inject(HWND target, const CRect& winRect, const InputEvent&
 		in.ki.wVk = (WORD)e.data;
 		in.ki.wScan = (WORD)::MapVirtualKey(e.data, MAPVK_VK_TO_VSC);
 		in.ki.dwFlags = (e.kind == IN_KEYUP ? KEYEVENTF_KEYUP : 0) | (IsExtendedKey(e.data) ? KEYEVENTF_EXTENDEDKEY : 0);
-		::SendInput(1, &in, sizeof(INPUT));
+		return ::SendInput(1, &in, sizeof(INPUT)) == 1;
 	}
-	return TRUE;
+	return FALSE;
 }

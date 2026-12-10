@@ -90,7 +90,8 @@ BOOL CMainDlg::OnInitDialog()
 	static_cast<CEdit*>(GetDlgItem(IDC_EDIT_NAME))->LimitText(64);
 	LoadSettings();
 	SetDlgItemText(IDC_EDIT_NAME, mMyName);
-	((CButton*)GetDlgItem(IDC_CHK_HOOK))->SetCheck(BST_CHECKED);
+	CheckDlgButton(IDC_CHK_HOOK, theApp.mNoHook ? BST_UNCHECKED : BST_CHECKED);
+	GetDlgItem(IDC_CHK_HOOK)->EnableWindow(!theApp.mNoHook);
 	((CButton*)GetDlgItem(IDC_CHK_PEEK))->SetCheck(::GetPrivateProfileInt(L"me", L"peek", 0, IniPath()) ? BST_CHECKED : BST_UNCHECKED);
 
 	if (::GetPrivateProfileInt(L"me", L"bgm", 0, IniPath()))
@@ -808,7 +809,7 @@ void CMainDlg::ConnectPaired()
 	for (std::map<std::string, PeerInfo>::iterator it = mPeers.begin(); it != mPeers.end(); ++it)
 	{
 		PeerInfo& p = it->second;
-		if (p.connected) { p.connected = mNet.IsConnected(p.key); continue; }
+		if (p.connected) continue;
 		if (!p.paired || p.ip.IsEmpty()) continue;
 		BOOL seen = p.lastSeen && now - p.lastSeen <= 8000;
 		if (seen) { TryConnect(p); continue; }
@@ -1269,7 +1270,7 @@ void CMainDlg::OnPeekMsg(const std::string& key, CPacket& p)
 	if (!mPortalOpen || key != mPeekKey) return;
 	std::string jpg = p.GetBytes();
 	CPixels img;
-	if (DecodeJpeg(jpg.data(), (int)jpg.size(), img)) mFx.SetPeek(img);
+	if (p.Valid() && p.AtEnd() && DecodeJpeg(jpg.data(), (int)jpg.size(), img, 640, 2048)) mFx.SetPeek(img);
 }
 
 // ---------------------------------------------------------------- 보내는 쪽
@@ -1279,7 +1280,7 @@ void CMainDlg::OnInputMsg(const std::string& key, const std::string& data)
 	InputEvent e;
 	if (!e.Unpack(data)) return;
 	SendSession* s = FindSend(e.sessionId);
-	if (!s || !s->HasAccepted(key) || s->viewOnly) return;
+	if (!s || !s->HasAccepted(key) || s->viewOnly || s->state != SS_LIVE) return;
 	if (!::IsWindow(s->target)) { EndSend(s->id, TRUE, TRUE); return; }
 	// 조작권: 조작자가 아니면 무시. 조작자가 10초 쉬었으면 넘겨받는다
 	LONGLONG now = CNet::NowMs();
@@ -1318,7 +1319,7 @@ void CMainDlg::StreamTick()
 	for (size_t i = 0; i < mSends.size(); )
 	{
 		SendSession* s = mSends[i];
-		if (!::IsWindow(s->target)) { EndSend(s->id, TRUE, TRUE); continue; }
+		if (!::IsWindow(s->target) || CGesture::IsCloaked(s->target)) { EndSend(s->id, TRUE, TRUE); continue; }
 		if (s->state == SS_OFFERED && CNet::NowMs() - s->offerMs > OFFER_TIMEOUT_MS)
 		{
 			EndSend(s->id, TRUE, FALSE);

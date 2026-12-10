@@ -63,7 +63,8 @@ namespace
 			auto msg = NextMessage(windowA, WM_NET_CONNECT_FAILED);
 			return msg && msg->key == "00000003";
 		})) return false;
-		if (a.IsConnected(bKey) || a.IsConnected("00000003")) return false;
+		if (a.IsConnected(bKey) || a.IsConnected("00000003") ||
+		    !WaitFor([&] { return !b.IsConnected(aKey); })) return false;
 
 		return b.ConnectAsync(L"127.0.0.1", a.TcpPort(), aKey, true) &&
 		       WaitFor([&] { return a.IsConnected(bKey) && b.IsConnected(aKey); });

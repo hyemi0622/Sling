@@ -10,7 +10,7 @@ jobs:
     runs-on: windows-2022
     timeout-minutes: 15
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7.0.1
       - name: Build Release x64
         shell: pwsh
         run: |
@@ -24,7 +24,7 @@ jobs:
         run: |
           $process = Start-Process .\x64\Release\Sling.exe -ArgumentList '/network-smoke' -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Sling smoke test failed with exit code $($process.ExitCode)." }
-      - uses: actions/upload-artifact@v4
+      - uses: actions/upload-artifact@v7.0.2
         with:
           name: Sling-Windows-x64
           path: x64/Release/Sling.exe
