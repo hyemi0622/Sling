@@ -1,0 +1,31 @@
+name: Windows build and smoke test
+
+on: [push, pull_request]
+
+permissions:
+  contents: read
+
+jobs:
+  windows:
+    runs-on: windows-2022
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build Release x64
+        shell: pwsh
+        run: |
+          $vswhere = Join-Path ${env:ProgramFiles(x86)} 'Microsoft Visual Studio\Installer\vswhere.exe'
+          $msbuild = & $vswhere -latest -requires Microsoft.Component.MSBuild Microsoft.VisualStudio.Component.VC.ATLMFC -find 'MSBuild\**\Bin\MSBuild.exe' | Select-Object -First 1
+          if (!$msbuild) { throw 'MSBuild with the Visual C++ MFC component is required.' }
+          & $msbuild Sling.vcxproj /m /p:Configuration=Release /p:Platform=x64
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+      - name: Exercise TCP peer negotiation, frame decoding, and audio resource
+        shell: pwsh
+        run: |
+          $process = Start-Process .\x64\Release\Sling.exe -ArgumentList '/network-smoke' -Wait -PassThru
+          if ($process.ExitCode -ne 0) { throw "Sling smoke test failed with exit code $($process.ExitCode)." }
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Sling-Windows-x64
+          path: x64/Release/Sling.exe
+          if-no-files-found: error
