@@ -3,6 +3,12 @@
 실행 중인 창 둘레에 마우스 오른쪽 버튼으로 원을 그리면 불꽃 포탈이 열리고, 그 창이 같은 와이파이의
 친구 노트북(생텀)으로 넘어간다. 상대가 그 창에서 클릭·타이핑하면 내 프로그램이 움직인다. 금빛 불꽃 포탈과 보랏빛 생텀, 룬 눈금으로 연결 상태와 창 공유 동작을 표현한다.
 
+## Windows 실행 파일
+
+[최신 Sling Windows x64 다운로드](https://github.com/hyemi0622/Sling/raw/refs/heads/main/downloads/Sling-Windows-x64.zip)
+
+ZIP을 압축 해제한 뒤 `Sling.exe`를 실행하세요. 이 배포본의 사용법은 ZIP에 포함되어 있습니다.
+
 ## 빌드
 
 Visual Studio 2022, MFC(정적), x64. 콘솔에서:
