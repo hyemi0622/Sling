@@ -1,0 +1,52 @@
+name: Publish Windows ZIP
+
+on:
+  workflow_dispatch:
+    inputs:
+      build_run:
+        description: Successful Windows build run ID from main
+        required: true
+        type: string
+
+permissions: {}
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    permissions:
+      actions: read
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      BUILD_RUN: ${{ inputs.build_run }}
+    steps:
+      - name: Package and publish the verified build
+        shell: bash
+        run: |
+          set -euo pipefail
+          [[ "$BUILD_RUN" =~ ^[0-9]+$ ]]
+          run=$(gh api "repos/$GITHUB_REPOSITORY/actions/runs/$BUILD_RUN")
+          jq -e --arg repo "$GITHUB_REPOSITORY" '
+            .path == ".github/workflows/windows.yml" and
+            .conclusion == "success" and
+            .head_branch == "main" and
+            .head_repository.full_name == $repo
+          ' <<< "$run" >/dev/null
+          commit=$(jq -er '.head_sha | select(test("^[0-9a-f]{40}$"))' <<< "$run")
+          tag="windows-build-${commit:0:7}"
+          work=$(mktemp -d)
+          gh run download "$BUILD_RUN" --repo "$GITHUB_REPOSITORY" --name Sling-Windows-x64 --dir "$work"
+          test -s "$work/Sling.exe"
+          file "$work/Sling.exe" | grep -F 'PE32+ executable'
+          zip -j "$work/Sling-Windows-x64.zip" "$work/Sling.exe"
+          unzip -tq "$work/Sling-Windows-x64.zip"
+          {
+            printf 'Windows x64 검증 빌드입니다. ZIP을 압축 해제한 뒤 `Sling.exe`를 실행하세요.\n\n'
+            printf '[빌드 및 테스트 결과](https://github.com/%s/actions/runs/%s)\n\n' "$GITHUB_REPOSITORY" "$BUILD_RUN"
+            printf '**소스 커밋** `%s`\n' "$commit"
+          } > "$work/notes.md"
+          gh release create "$tag" "$work/Sling-Windows-x64.zip" --repo "$GITHUB_REPOSITORY" \
+            --target "$commit" --title "Sling Windows x64 · ${commit:0:7}" \
+            --notes-file "$work/notes.md" --latest=false
