@@ -389,8 +389,7 @@ void CMainDlg::OnChkPet()
 
 LRESULT CMainDlg::OnPetOpen(WPARAM, LPARAM)
 {
-	ShowWindow(SW_SHOW);
-	SetForegroundWindow();
+	OnTrayOpen();
 	return 0;
 }
 
@@ -459,7 +458,11 @@ LRESULT CMainDlg::OnTray(WPARAM, LPARAM lParam)
 	return 0;
 }
 
-void CMainDlg::OnTrayOpen() { ShowWindow(SW_SHOW); SetForegroundWindow(); }
+void CMainDlg::OnTrayOpen()
+{
+	ShowWindow(IsIconic() ? SW_RESTORE : SW_SHOW);
+	SetForegroundWindow();
+}
 void CMainDlg::OnTrayExit() { DestroyWindow(); }
 
 void CMainDlg::SetStatus(const CString& s) { SetLabel(IDC_LBL_STATUS, s); }
@@ -634,6 +637,7 @@ LRESULT CMainDlg::OnNetLost(WPARAM, LPARAM lParam)
 LRESULT CMainDlg::OnNetConnectFailed(WPARAM, LPARAM lParam)
 {
 	std::unique_ptr<NetMsg> msg(reinterpret_cast<NetMsg*>(lParam));
+	if (!msg) return 0;
 	if (!msg->key.empty()) mPairRequests.erase(msg->key);
 	else if (msg->ip == mPendingIp && msg->port == mPendingPort) mPendingIp.Empty();
 	SetStatus(L"응답이 없어요. 상대에서 Sling을 열고 주소와 방화벽 설정을 확인하세요.");

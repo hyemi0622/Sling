@@ -6,7 +6,6 @@
 #include "Pixels.h"
 #include "Strange.h"
 
-#define WM_FX_DONE (WM_APP + 12)   // wParam = sessionId, lParam = 끝난 단계 (FX_FOLD / FX_UNFOLD / FX_CLOSE)
 
 #define FX_IDLE    0
 #define FX_TRAIL   1    // 오른쪽 버튼으로 그리는 중

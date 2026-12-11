@@ -40,7 +40,6 @@ public:
 // 창 제목 (없으면 클래스 이름)
 CString WindowTitle(HWND hwnd);
 
-#define WM_FRAME_READY (WM_APP + 17)   // wParam = sessionId. 스트리머가 새 프레임을 만들었다
 
 // 창 찍기와 압축을 따로 둔 스레드에서 한다 (UI 스레드가 끊기지 않게).
 // UI가 전송할 프레임을 가져갈 때까지 다음 델타를 만들지 않는다.

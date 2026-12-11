@@ -306,7 +306,6 @@ void CPetWnd::OnLButtonUp(UINT, CPoint)
 void CPetWnd::OnLButtonDblClk(UINT, CPoint)
 {
 	if (mOwner) ::PostMessage(mOwner, WM_PET_OPEN, 0, 0);
-	Say(L"슬링 창 열어 드렸어요");
 }
 
 void CPetWnd::OnRButtonUp(UINT, CPoint point)

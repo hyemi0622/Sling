@@ -19,7 +19,7 @@ jobs:
           if (!$msbuild) { throw 'MSBuild with the Visual C++ MFC component is required.' }
           & $msbuild Sling.vcxproj /m /p:Configuration=Release /p:Platform=x64
           if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
-      - name: Exercise TCP peer negotiation, frame decoding, and audio resource
+      - name: Exercise network, frame decoding, audio resource, and window reopening
         shell: pwsh
         run: |
           $process = Start-Process .\x64\Release\Sling.exe -ArgumentList '/network-smoke' -Wait -PassThru

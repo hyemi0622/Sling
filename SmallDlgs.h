@@ -3,7 +3,6 @@
 #include "resource.h"
 #include "Theme.h"
 
-#define WM_ACCEPT_RESULT (WM_APP + 13)   // wParam = sessionId, lParam = 1 수락 / 0 거절
 
 // 모달리스. 정해진 초 안에 안 누르면 거절. sessionId 가 음수면 짝 맺기 요청
 class CAcceptDlg : public CStrangeDlg

@@ -1,6 +1,8 @@
 #include "pch.h"
 #include "Capture.h"
 #include "Net.h"
+#include "MainDlg.h"
+#include "Sling.h"
 #include "resource.h"
 #include <memory>
 
@@ -70,6 +72,54 @@ namespace
 		       WaitFor([&] { return a.IsConnected(bKey) && b.IsConnected(aKey); });
 	}
 
+	bool TestMainWindowOpen()
+	{
+		WCHAR directory[MAX_PATH]{}, ini[MAX_PATH]{};
+		DWORD length = ::GetTempPathW(_countof(directory), directory);
+		if (!length || length >= _countof(directory) ||
+		    !::GetTempFileNameW(directory, L"slg", 0, ini)) return false;
+
+		theApp.mArgIni = ini;
+		theApp.mNoHook = TRUE;
+		::WritePrivateProfileStringW(L"me", L"pet", L"0", ini);
+		CMainDlg dialog;
+		bool reopened = false;
+		if (dialog.Create(IDD_MAIN, nullptr))
+		{
+			HWND pet = nullptr;
+			::EnumThreadWindows(::GetCurrentThreadId(), [](HWND window, LPARAM context) -> BOOL {
+				WCHAR title[32]{};
+				::GetWindowTextW(window, title, _countof(title));
+				if (wcscmp(title, L"SlingPet") != 0) return TRUE;
+				*reinterpret_cast<HWND*>(context) = window;
+				return FALSE;
+			}, reinterpret_cast<LPARAM>(&pet));
+
+			dialog.ShowWindow(SW_HIDE);
+			if (pet)
+			{
+				::SendMessageW(pet, WM_LBUTTONDBLCLK, MK_LBUTTON, 0);
+				MSG message{};
+				if (::PeekMessageW(&message, dialog.m_hWnd, WM_PET_OPEN, WM_PET_OPEN, PM_REMOVE))
+					::DispatchMessageW(&message);
+				reopened = dialog.IsWindowVisible() && !dialog.IsIconic();
+			}
+			if (reopened)
+			{
+				dialog.ShowWindow(SW_MINIMIZE);
+				::SendMessageW(dialog.m_hWnd, WM_TRAY, 1, WM_LBUTTONDBLCLK);
+				reopened = dialog.IsWindowVisible() && !dialog.IsIconic();
+			}
+			dialog.DestroyWindow();
+		}
+
+		::DeleteFileW(ini);
+		::DeleteFileW(CString(ini) + L".log");
+		theApp.mArgIni.Empty();
+		theApp.mNoHook = FALSE;
+		return reopened;
+	}
+
 	bool TestFrames()
 	{
 		CPixels source, received;
@@ -112,5 +162,6 @@ int RunNetworkSmoke()
 	if (!TestFrames()) return 11;
 	HRSRC track = ::FindResourceW(::GetModuleHandleW(NULL), MAKEINTRESOURCEW(IDR_PORTAL_BGM), L"WAVE");
 	if (!track || ::SizeofResource(::GetModuleHandleW(NULL), track) < 44) return 12;
+	if (!TestMainWindowOpen()) return 13;
 	return 0;
 }

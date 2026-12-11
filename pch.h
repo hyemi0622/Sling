@@ -41,22 +41,31 @@ namespace Gdiplus
 // 공용 컨트롤 6.0
 #pragma comment(linker, "/manifestdependency:\"type='win32' name='Microsoft.Windows.Common-Controls' version='6.0.0.0' processorArchitecture='*' publicKeyToken='6595b64144ccf1df' language='*'\"")
 
-// 앱 안에서 주고받는 메시지
-#define WM_NET_PEER      (WM_APP + 1)    // lParam = PeerInfo*  (찾기 패킷이 왔다)
-#define WM_NET_MSG       (WM_APP + 2)    // lParam = NetMsg*    (TCP 메시지가 왔다)
-#define WM_NET_LOST      (WM_APP + 3)    // lParam = NetMsg*    (연결이 끊겼다, key 만 들어 있다)
-#define WM_GESTURE_POINT (WM_APP + 4)    // wParam = x, lParam = y  (오른쪽 버튼 궤적 점)
-#define WM_GESTURE_DONE  (WM_APP + 5)    // lParam = GestureResult*
-#define WM_GESTURE_CANCEL (WM_APP + 6)   // 궤적이 원이 아니었다 (불꽃만 지운다)
-#define WM_REMOTE_INPUT  (WM_APP + 7)    // 받은 창에서 입력이 있었다. lParam = InputEvent*
-#define WM_REMOTE_CLOSE  (WM_APP + 8)    // 받은 창에서 되감기를 눌렀다. wParam = sessionId
-#define WM_GHOST_CLICK   (WM_APP + 9)    // 아스트랄 창을 눌렀다. wParam = sessionId
-#define WM_TRAY          (WM_APP + 10)
-#define WM_SEND_PICK     (WM_APP + 11)   // 보내기 창에서 생텀을 골랐다. wParam = 고른 줄의 비트마스크 (0 = 닫기)
-#define WM_SEND_SEL      (WM_APP + 14)   // 보내기 창에서 선택이 바뀌었다. wParam = 첫 선택 줄 (들여다보기 대상)
-#define WM_REMOTE_RUNE   (WM_APP + 15)   // 받은 창 위에 주석 선을 그렸다. lParam = RuneStroke*
-#define WM_NET_CONNECT_FAILED (WM_APP + 18) // lParam = NetMsg*
-#define WM_REMOTE_CTRL   (WM_APP + 16)   // 받은 창에서 조작권을 요청했다. wParam = sessionId
+// 창 사이에서 주고받는 메시지. 고유한 번호를 유지하기 위해 여기에서만 정의한다.
+enum SlingWindowMessage : UINT
+{
+	WM_NET_PEER = WM_APP + 1, // lParam = PeerInfo*
+	WM_NET_MSG,               // lParam = NetMsg*
+	WM_NET_LOST,              // lParam = NetMsg*
+	WM_GESTURE_POINT,         // wParam = x, lParam = y
+	WM_GESTURE_DONE,          // lParam = GestureResult*
+	WM_GESTURE_CANCEL,
+	WM_REMOTE_INPUT,          // lParam = InputEvent*
+	WM_REMOTE_CLOSE,          // wParam = sessionId
+	WM_GHOST_CLICK,           // wParam = sessionId
+	WM_TRAY,
+	WM_SEND_PICK,             // wParam = 선택 비트마스크 (0 = 닫기)
+	WM_FX_DONE,               // wParam = sessionId, lParam = 효과 단계
+	WM_ACCEPT_RESULT,         // wParam = sessionId, lParam = 수락 여부
+	WM_SEND_SEL,              // wParam = 첫 선택 줄
+	WM_REMOTE_RUNE,           // lParam = RuneStroke*
+	WM_REMOTE_CTRL,           // wParam = sessionId
+	WM_FRAME_READY,           // wParam = sessionId
+	WM_PET_OPEN,
+	WM_PET_INFO,              // 반환값 = 연결된 친구 수
+	WM_PET_OFF,
+	WM_NET_CONNECT_FAILED     // lParam = NetMsg*
+};
 
 // 색 (주황 불꽃 / 아스트랄 파랑 / 거부 빨강) - 이 셋만 쓴다
 #define COLOR_FIRE      RGB(255, 140, 30)

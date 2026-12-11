@@ -6,9 +6,6 @@
 #include "Strange.h"
 #include "FxWnd.h"
 
-#define WM_PET_OPEN  (WM_APP + 18)   // 펫을 더블클릭했다 (슬링 창 열기)
-#define WM_PET_INFO  (WM_APP + 19)   // 펫이 물어본다: 돌려주는 값 = 연결된 친구 수
-#define WM_PET_OFF   (WM_APP + 20)   // 펫 메뉴에서 '펫 숨기기'를 골랐다
 
 #define PET_WALK 0
 #define PET_IDLE 1
