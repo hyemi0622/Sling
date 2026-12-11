@@ -24,6 +24,28 @@ jobs:
         run: |
           $process = Start-Process .\x64\Release\Sling.exe -ArgumentList '/network-smoke' -Wait -PassThru
           if ($process.ExitCode -ne 0) { throw "Sling smoke test failed with exit code $($process.ExitCode)." }
+      - name: Verify scoped firewall registration and retry
+        shell: pwsh
+        run: |
+          $exe = (Resolve-Path .\x64\Release\Sling.exe).Path
+          $name = "Sling LAN - $exe"
+          try {
+            for ($attempt = 0; $attempt -lt 2; $attempt++) {
+              $process = Start-Process $exe -ArgumentList '/install-firewall' -Wait -PassThru
+              if ($process.ExitCode -notin 0, 1) {
+                throw ('Firewall registration failed with exit code 0x{0:X8}' -f $process.ExitCode)
+              }
+            }
+            $rule = @(Get-NetFirewallRule -PolicyStore PersistentStore -DisplayName $name)
+            if ($rule.Count -ne 1 -or $rule[0].Enabled -ne 'True' -or $rule[0].Direction -ne 'Inbound' -or
+                $rule[0].Action -ne 'Allow' -or $rule[0].Profile -ne 'Private' -or
+                ($rule[0] | Get-NetFirewallApplicationFilter).Program -ne $exe -or
+                ($rule[0] | Get-NetFirewallAddressFilter).RemoteAddress -ne 'LocalSubnet') {
+              throw 'Expected exactly one enabled, private, local-subnet inbound rule scoped to Sling.exe.'
+            }
+          } finally {
+            Remove-NetFirewallRule -PolicyStore PersistentStore -DisplayName $name -ErrorAction SilentlyContinue
+          }
       - uses: actions/upload-artifact@v7.0.2
         with:
           name: Sling-Windows-x64

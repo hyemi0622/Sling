@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Sling.h"
 #include "MainDlg.h"
+#include "Firewall.h"
 #include <mmsystem.h>
 #include <cmath>
 #include <memory>
@@ -11,6 +12,7 @@
 #define TIMER_SLOW   2     // 1초: 목록, 핑, 연결
 #define TIMER_PEEK   3     // 300ms: 들여다보기 그림
 #define TIMER_FILE   4     // 20ms: 파일 조각 밀어 넣기
+#define TIMER_FIREWALL 5   // 관리자 작업이 끝났는지 확인
 #define UDP_PORT     47600
 #define OFFER_TIMEOUT_MS 15000
 #define OWNER_IDLE_MS    10000
@@ -144,17 +146,88 @@ void CMainDlg::OnBtnAddr()
 	SetStatus(L"상대의 응답을 기다리는 중…");
 }
 
-// 방화벽 들어오는 규칙 (관리자 권한 창이 뜬다). TCP 는 이 프로그램, UDP 47600 은 찾기용
+// 관리자 권한은 규칙을 등록하는 별도 실행에만 사용한다.
 void CMainDlg::OnBtnFirewall()
 {
-	WCHAR exe[MAX_PATH] = L"";
-	::GetModuleFileName(NULL, exe, MAX_PATH);
-	CString args;
-	args.Format(L"advfirewall firewall add rule name=\"Sling LAN\" dir=in action=allow "
-	            L"profile=private remoteip=localsubnet program=\"%s\" enable=yes", exe);
-	HINSTANCE r = ::ShellExecute(m_hWnd, L"runas", L"netsh.exe", args, NULL, SW_HIDE);
-	if ((INT_PTR)r > 32) SetStatus(L"개인 네트워크 방화벽 규칙 추가를 요청했어요.");
-	else SetStatus(L"방화벽 규칙을 추가하지 못했어요 (관리자 권한 필요).");
+	if (mFirewallProcess) return;
+	CString executable = SlingExecutablePath();
+	if (executable.IsEmpty())
+	{
+		AfxMessageBox(L"Sling 실행 파일 경로를 확인할 수 없어요.");
+		return;
+	}
+
+	CWnd* button = GetDlgItem(IDC_BTN_FIREWALL);
+	button->EnableWindow(FALSE);
+	if (!SetTimer(TIMER_FIREWALL, 250, nullptr))
+	{
+		button->EnableWindow(TRUE);
+		AfxMessageBox(L"방화벽 등록 결과를 확인할 타이머를 시작하지 못했어요.");
+		return;
+	}
+
+	SetStatus(L"Windows 관리자 승인을 기다리는 중…");
+	SHELLEXECUTEINFOW info{};
+	info.cbSize = sizeof(info);
+	info.fMask = SEE_MASK_NOCLOSEPROCESS | SEE_MASK_NOASYNC | SEE_MASK_FLAG_NO_UI;
+	info.hwnd = m_hWnd;
+	info.lpVerb = L"runas";
+	info.lpFile = executable;
+	info.lpParameters = SlingFirewallArgument;
+	info.nShow = SW_HIDE;
+
+	if (::ShellExecuteExW(&info) && info.hProcess)
+	{
+		mFirewallProcess = info.hProcess;
+		SetStatus(L"Windows 방화벽 규칙을 등록하는 중…");
+		return;
+	}
+
+	DWORD error = ::GetLastError();
+	KillTimer(TIMER_FIREWALL);
+	button->EnableWindow(TRUE);
+	if (error == ERROR_CANCELLED)
+		SetStatus(L"관리자 승인이 취소됐어요.");
+	else
+		ShowFirewallError(HRESULT_FROM_WIN32(error ? error : ERROR_GEN_FAILURE));
+}
+
+void CMainDlg::CheckFirewallResult()
+{
+	if (!mFirewallProcess || ::WaitForSingleObject(mFirewallProcess, 0) == WAIT_TIMEOUT) return;
+
+	DWORD exitCode = 0;
+	if (!::GetExitCodeProcess(mFirewallProcess, &exitCode))
+		exitCode = HRESULT_FROM_WIN32(::GetLastError());
+	::CloseHandle(mFirewallProcess);
+	mFirewallProcess = nullptr;
+	KillTimer(TIMER_FIREWALL);
+	GetDlgItem(IDC_BTN_FIREWALL)->EnableWindow(TRUE);
+
+	if (exitCode == S_OK)
+		SetStatus(L"개인 네트워크용 Sling 방화벽 규칙이 등록됐어요.");
+	else if (exitCode == S_FALSE)
+	{
+		SetStatus(L"개인 네트워크용 Sling 방화벽 규칙이 등록됐어요.");
+		AfxMessageBox(L"방화벽 규칙을 등록했어요. 현재 연결에 개인 네트워크 프로필이 없어 이 규칙은 적용되지 않아요.");
+	}
+	else
+		ShowFirewallError(static_cast<HRESULT>(exitCode));
+}
+
+void CMainDlg::ShowFirewallError(HRESULT result)
+{
+	SetStatus(L"방화벽 규칙 등록을 완료하지 못했어요.");
+	CString message;
+	if (result == HRESULT_FROM_WIN32(ERROR_ACCESS_DISABLED_BY_POLICY))
+		message = L"현재 네트워크의 관리 정책이 로컬 방화벽 허용 규칙을 막고 있어요. 학교나 기관 PC라면 전산 담당자에게 문의하세요.";
+	else if (result == E_ACCESSDENIED || result == HRESULT_FROM_WIN32(ERROR_ELEVATION_REQUIRED))
+		message = L"Windows 관리자 권한이 필요해요. 학교나 기관 PC라면 전산 담당자의 승인이 필요할 수 있어요.";
+	else if (result == HRESULT_FROM_WIN32(ERROR_ALREADY_EXISTS))
+		message = L"같은 이름의 Sling 방화벽 규칙이 다른 설정으로 등록돼 있어요. Windows 방화벽에서 기존 설정을 확인해 주세요.";
+	else
+		message.Format(L"Windows가 방화벽 설정을 완료하지 못했어요. 오류 코드: 0x%08lX", static_cast<unsigned long>(result));
+	AfxMessageBox(message, MB_OK | MB_ICONWARNING);
 }
 
 void CMainDlg::SaveAddr(const std::string& key, const CString& ip, int port)
@@ -169,6 +242,12 @@ void CMainDlg::OnDestroy()
 	KillTimer(TIMER_SLOW);
 	KillTimer(TIMER_PEEK);
 	KillTimer(TIMER_FILE);
+	KillTimer(TIMER_FIREWALL);
+	if (mFirewallProcess)
+	{
+		::CloseHandle(mFirewallProcess);
+		mFirewallProcess = nullptr;
+	}
 	::PlaySoundW(NULL, NULL, 0);
 	CGesture::Uninstall();
 	for (size_t i = 0; i < mFileSends.size(); i++) { if (mFileSends[i]->fp) fclose(mFileSends[i]->fp); delete mFileSends[i]; }
@@ -1433,6 +1512,7 @@ void CMainDlg::OnTimer(UINT_PTR nIDEvent)
 	if (nIDEvent == TIMER_TICK) { StreamTick(); return; }
 	if (nIDEvent == TIMER_PEEK) { PeekTick(); return; }
 	if (nIDEvent == TIMER_FILE) { FileTick(); return; }
+	if (nIDEvent == TIMER_FIREWALL) { CheckFirewallResult(); return; }
 	if (nIDEvent == TIMER_SLOW)
 	{
 		DWORD now = ::GetTickCount();

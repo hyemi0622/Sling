@@ -79,6 +79,7 @@
     <ClInclude Include="resource.h" />
     <ClInclude Include="Sling.h" />
     <ClInclude Include="Net.h" />
+    <ClInclude Include="Firewall.h" />
     <ClInclude Include="Capture.h" />
     <ClInclude Include="Input.h" />
     <ClInclude Include="Gesture.h" />
@@ -98,6 +99,7 @@
     </ClCompile>
     <ClCompile Include="Sling.cpp" />
     <ClCompile Include="Net.cpp" />
+    <ClCompile Include="Firewall.cpp" />
     <ClCompile Include="NetworkSmoke.cpp" />
     <ClCompile Include="Capture.cpp" />
     <ClCompile Include="Input.cpp" />

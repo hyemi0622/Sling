@@ -18,6 +18,7 @@ public:
 	CString IniPath();
 private:
 	int mExitCode = 0;
+	bool mWinsockStarted = false;
 	ULONG_PTR mGdiplusToken;
 };
 

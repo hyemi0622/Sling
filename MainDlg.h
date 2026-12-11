@@ -198,6 +198,9 @@ private:
 	void RefreshPeerList();
 	void RefreshSessionList();
 	void SetStatus(const CString& s);
+	void CheckFirewallResult();
+	void ShowFirewallError(HRESULT result);
+	HANDLE mFirewallProcess = nullptr;
 	void Balloon(const CString& title, const CString& text);
 	void AddTray();
 	void RemoveTray();

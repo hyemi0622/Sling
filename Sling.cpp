@@ -1,6 +1,7 @@
 #include "pch.h"
 #include "Sling.h"
 #include "MainDlg.h"
+#include "Firewall.h"
 #include "Strange.h"
 #include "resource.h"
 #include <sys/stat.h>
@@ -46,8 +47,15 @@ BOOL CSlingApp::InitInstance()
 	InitCommonControlsEx(&icc);
 	CWinApp::InitInstance();
 
+	if (__argc == 2 && _wcsicmp(__wargv[1], SlingFirewallArgument) == 0)
+	{
+		mExitCode = InstallSlingFirewallRule();
+		return FALSE;
+	}
+
 	WSADATA wsa;
 	if (WSAStartup(MAKEWORD(2, 2), &wsa) != 0) { AfxMessageBox(L"소켓을 시작하지 못했어요."); return FALSE; }
+	mWinsockStarted = true;
 	Gdiplus::GdiplusStartupInput gsi;
 	Gdiplus::GdiplusStartup(&mGdiplusToken, &gsi, NULL);
 
@@ -89,7 +97,7 @@ BOOL CSlingApp::InitInstance()
 int CSlingApp::ExitInstance()
 {
 	if (mGdiplusToken) Gdiplus::GdiplusShutdown(mGdiplusToken);
-	WSACleanup();
+	if (mWinsockStarted) WSACleanup();
 	int code = CWinApp::ExitInstance();
 	return mExitCode ? mExitCode : code;
 }
